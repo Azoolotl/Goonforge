@@ -63,14 +63,26 @@ jobs:
             cp -a "$unpack_dir/src/client/resources/." src/client/resources/
           fi
 
-          echo "Java source files found: $(find src/main/java -name '*.java' | wc -l)"
-          echo "Resource files found: $(find src/main/resources -type f | wc -l)"
+          # This source archive stores client-only classes inside src/main/java.
+          # Move those packages into Loom's client source set so server classes
+          # do not compile against client-only Minecraft APIs.
+          if [ -d src/main/java/dev/azoolotl/godforged/client ]; then
+            mkdir -p src/client/java/dev/azoolotl/godforged
+            mv src/main/java/dev/azoolotl/godforged/client src/client/java/dev/azoolotl/godforged/
+          fi
+          if [ -d src/main/java/dev/azoolotl/godforged/mixin/client ]; then
+            mkdir -p src/client/java/dev/azoolotl/godforged/mixin
+            mv src/main/java/dev/azoolotl/godforged/mixin/client src/client/java/dev/azoolotl/godforged/mixin/
+          fi
+
+          # Remove the template initializer; the uploaded mod has its own entrypoints.
+          rm -rf src/main/java/com/azoolotl/goonforge
+
+          echo "Common Java files: $(find src/main/java -name '*.java' | wc -l)"
+          echo "Client Java files: $(find src/client/java -name '*.java' | wc -l)"
+          echo "Resource files: $(find src/main/resources -type f | wc -l)"
           echo "----- Uploaded mod metadata -----"
           cat src/main/resources/fabric.mod.json
-          echo "----- Original source build.gradle (dependency reference) -----"
-          if [ -f "$unpack_dir/build.gradle" ]; then
-            cat "$unpack_dir/build.gradle"
-          fi
 
       - name: Build remapped mod JAR
         run: gradle --no-daemon clean build --stacktrace
