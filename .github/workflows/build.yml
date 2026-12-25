@@ -1,10 +1,9 @@
-name: Build Godforged Mod
+name: Build GODFORGED Cosmetic Edition
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches:
+      - noncombat-cosmetic-build
   workflow_dispatch:
 
 permissions:
@@ -12,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile Godforged Minecraft mod JAR
+    name: Compile non-combat cosmetic mod JAR
     runs-on: ubuntu-latest
 
     steps:
@@ -30,80 +29,13 @@ jobs:
         with:
           gradle-version: '9.9.4'
 
-      - name: Extract uploaded Godforged sources
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive="$(find src/main/java -maxdepth 1 -type f -iname 'godforged-source*.zip' -print -quit)"
-          if [ -z "$archive" ]; then
-            echo "::error::No godforged-source ZIP found under src/main/java/."
-            exit 1
-          fi
-
-          unpack_dir="$RUNNER_TEMP/godforged-source"
-          mkdir -p "$unpack_dir"
-          unzip -q "$archive" -d "$unpack_dir"
-
-          if [ ! -d "$unpack_dir/src/main/java" ]; then
-            echo "::error::The source ZIP does not contain src/main/java."
-            find "$unpack_dir" -maxdepth 4 -type f | head -100
-            exit 1
-          fi
-
-          cp -a "$unpack_dir/src/main/java/." src/main/java/
-          if [ -d "$unpack_dir/src/client/java" ]; then
-            mkdir -p src/client/java
-            cp -a "$unpack_dir/src/client/java/." src/client/java/
-          fi
-          if [ -d "$unpack_dir/src/main/resources" ]; then
-            cp -a "$unpack_dir/src/main/resources/." src/main/resources/
-          fi
-          if [ -d "$unpack_dir/src/client/resources" ]; then
-            mkdir -p src/client/resources
-            cp -a "$unpack_dir/src/client/resources/." src/client/resources/
-          fi
-
-          # This source archive stores client-only classes inside src/main/java.
-          # Move those packages into Loom's client source set so server classes
-          # do not compile against client-only Minecraft APIs.
-          if [ -d src/main/java/dev/azoolotl/godforged/client ]; then
-            mkdir -p src/client/java/dev/azoolotl/godforged
-            mv src/main/java/dev/azoolotl/godforged/client src/client/java/dev/azoolotl/godforged/
-          fi
-          if [ -d src/main/java/dev/azoolotl/godforged/mixin/client ]; then
-            mkdir -p src/client/java/dev/azoolotl/godforged/mixin
-            mv src/main/java/dev/azoolotl/godforged/mixin/client src/client/java/dev/azoolotl/godforged/mixin/
-          fi
-
-          # Remove the template initializer; the uploaded mod has its own entrypoints.
-          rm -rf src/main/java/com/azoolotl/goonforge
-
-          echo "Common Java files: $(find src/main/java -name '*.java' | wc -l)"
-          echo "Client Java files: $(find src/client/java -name '*.java' | wc -l)"
-          echo "Resource files: $(find src/main/resources -type f | wc -l)"
-          echo "----- Uploaded mod metadata -----"
-          cat src/main/resources/fabric.mod.json
-
-      - name: Build remapped mod JAR
+      - name: Build remapped cosmetic mod JAR
         run: gradle --no-daemon clean build --stacktrace
 
-      - name: Upload extracted source for repair and diagnostics
-        if: always()
+      - name: Upload cosmetic mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: Godforged-Extracted-Source
-          path: |
-            src/main/java/dev/azoolotl/godforged/
-            src/main/resources/
-            src/client/java/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Upload mod JAR
-        if: success()
-        uses: actions/upload-artifact@v7
-        with:
-          name: Godforged-Fabric-1.21.11
+          name: GODFORGED-Celestial-Visuals-Fabric-1.21.11
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
