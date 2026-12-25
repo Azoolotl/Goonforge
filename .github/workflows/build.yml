@@ -1,4 +1,4 @@
-name: Build Goonforge Mod
+name: Build Godforged Mod
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile Minecraft mod JAR
+    name: Compile Godforged Minecraft mod JAR
     runs-on: ubuntu-latest
 
     steps:
@@ -30,24 +30,55 @@ jobs:
         with:
           gradle-version: '9.9.4'
 
-      - name: Inspect uploaded source archive
+      - name: Extract uploaded Godforged sources
         shell: bash
         run: |
-          archive="$(find . -type f -iname 'godforged-source*.zip' -print -quit)"
-          if [ -n "$archive" ]; then
-            echo "Found source archive: $archive"
-            unzip -l "$archive" | sed -n '1,180p'
-          else
-            echo "No godforged-source ZIP found; building checked-in source tree."
+          set -euo pipefail
+          archive="$(find src/main/java -maxdepth 1 -type f -iname 'godforged-source*.zip' -print -quit)"
+          if [ -z "$archive" ]; then
+            echo "::error::No godforged-source ZIP found under src/main/java/."
+            exit 1
+          fi
+
+          unpack_dir="$RUNNER_TEMP/godforged-source"
+          mkdir -p "$unpack_dir"
+          unzip -q "$archive" -d "$unpack_dir"
+
+          if [ ! -d "$unpack_dir/src/main/java" ]; then
+            echo "::error::The source ZIP does not contain src/main/java."
+            find "$unpack_dir" -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+
+          cp -a "$unpack_dir/src/main/java/." src/main/java/
+          if [ -d "$unpack_dir/src/client/java" ]; then
+            mkdir -p src/client/java
+            cp -a "$unpack_dir/src/client/java/." src/client/java/
+          fi
+          if [ -d "$unpack_dir/src/main/resources" ]; then
+            cp -a "$unpack_dir/src/main/resources/." src/main/resources/
+          fi
+          if [ -d "$unpack_dir/src/client/resources" ]; then
+            mkdir -p src/client/resources
+            cp -a "$unpack_dir/src/client/resources/." src/client/resources/
+          fi
+
+          echo "Java source files found: $(find src/main/java -name '*.java' | wc -l)"
+          echo "Resource files found: $(find src/main/resources -type f | wc -l)"
+          echo "----- Uploaded mod metadata -----"
+          cat src/main/resources/fabric.mod.json
+          echo "----- Original source build.gradle (dependency reference) -----"
+          if [ -f "$unpack_dir/build.gradle" ]; then
+            cat "$unpack_dir/build.gradle"
           fi
 
       - name: Build remapped mod JAR
-        run: gradle --no-daemon clean build
+        run: gradle --no-daemon clean build --stacktrace
 
       - name: Upload mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: Goonforge-Fabric-1.21.11
+          name: Godforged-Fabric-1.21.11
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
