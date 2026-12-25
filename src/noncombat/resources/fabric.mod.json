@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "godforged",
+  "version": "${version}",
+  "name": "GODFORGED: Celestial Visuals",
+  "description": "Non-combat cosmetic edition. Adds an optional ambient particle aura only.",
+  "authors": ["GODFORGED"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.azoolotl.godforged.cosmetic.GodforgedVisuals"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
