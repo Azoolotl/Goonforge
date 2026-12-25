@@ -87,7 +87,20 @@ jobs:
       - name: Build remapped mod JAR
         run: gradle --no-daemon clean build --stacktrace
 
+      - name: Upload extracted source for repair and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Godforged-Extracted-Source
+          path: |
+            src/main/java/dev/azoolotl/godforged/
+            src/main/resources/
+            src/client/java/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload mod JAR
+        if: success()
         uses: actions/upload-artifact@v7
         with:
           name: Godforged-Fabric-1.21.11
