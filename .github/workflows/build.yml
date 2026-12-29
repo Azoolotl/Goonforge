@@ -2,7 +2,7 @@ name: Build Godforged Mod
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude-jar-build]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -85,7 +85,9 @@ jobs:
           cat src/main/resources/fabric.mod.json
 
       - name: Build remapped mod JAR
-        run: gradle --no-daemon clean build --stacktrace
+        run: |
+          echo "tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','5000'] }" >> build.gradle
+          gradle --no-daemon clean build --stacktrace
 
       - name: Upload extracted source for repair and diagnostics
         if: always()
