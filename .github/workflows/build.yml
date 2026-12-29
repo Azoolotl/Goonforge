@@ -89,6 +89,14 @@ jobs:
           echo "tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','5000'] }" >> build.gradle
           gradle --no-daemon clean build --stacktrace
 
+      - name: Smoke test dedicated server
+        continue-on-error: true
+        run: |
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+          (sleep 150; echo stop) | timeout 400 gradle runServer --no-daemon > server.log 2>&1 || true
+          grep -nE "Done \(|ERROR|Exception|FATAL|Mixin|Caused by|godforged|GODFORGED" server.log | head -80
+
       - name: Upload extracted source for repair and diagnostics
         if: always()
         uses: actions/upload-artifact@v7
